@@ -90,6 +90,11 @@ direct pushes to `main` are now rejected.
   `unpinned-uses`, `excessive-permissions`, and `artipacked` audits.
 - qc-gate proves the skipped≠passing fix: it runs and evaluates every tier
   result even when upstream jobs skip.
+- The `check-raw-readonly` job is credential-free (issue #36): no `git fetch`
+  after the `persist-credentials: false` checkout — the fetch failed outright
+  on private derived repos. The base SHA comes from the `fetch-depth: 0`
+  checkout, SHAs pass through `env:`, and a missing base fails loudly.
+  Verified: run 48974059150 (PR #38) + local guard/diff simulation + pytest 56.
 
 ## What Fails / Limits
 

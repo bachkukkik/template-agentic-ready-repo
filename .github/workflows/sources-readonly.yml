@@ -38,13 +38,24 @@ jobs:
 
       - name: Check for edits or removals under kb/raw/**
         id: diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          git fetch origin "${{ github.event.pull_request.base.sha }}" --depth=1
+          # No fetch here: fetch-depth: 0 already holds the base commit, and a
+          # fetch would need credentials this job deliberately does not have
+          # (the checkout step turns credential persistence off, AC-QC-003),
+          # so it would fail outright on a private repo.
+          if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "::error::base commit $BASE_SHA is not in the" \
+              "checkout; cannot decide."
+            exit 1
+          fi
           # --diff-filter=MD: Modified or Deleted only. Added (A) files are the
           # intended way to grow kb/raw/ and never trip this gate.
           changed=$(git diff --name-only --diff-filter=MD \
-            "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}" -- 'kb/raw/**')
+            "$BASE_SHA" "$HEAD_SHA" -- 'kb/raw/**')
           if [ -n "$changed" ]; then
             echo "touched=true" >> "$GITHUB_OUTPUT"
             echo "Modified or deleted kb/raw/ files:"
